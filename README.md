@@ -15,7 +15,7 @@ SAYOD 111 is the portfolio of an independent developer in Bahrain. Request insta
 | CRM and database synchronization | Field mapping, incremental updates and a reconciliation check | BHD 750 |
 | Customer-hosted data infrastructure | A pipeline for authorized sources, validated output and an operating runbook | BHD 1,200 |
 
-Installation, customization and recurring maintenance are quoted against the systems, volume and support coverage you need. [Request a written engineering quote by email](mailto:billing@sayod111.com?subject=Engineering%20quotation%20request). Include the workflow or systems involved, the result you need and your target date. You can also copy **billing@sayod111.com** into your email app. A quote request is free and requires no SAYOD 111 account.
+Installation, customization and recurring maintenance are quoted against the systems, volume and support coverage you need. [Request a written engineering quote by email](mailto:billing@sayod111.com?subject=Engineering%20quotation%20request). Include the workflow or systems involved, the result you need and your target date. You can also copy **billing@sayod111.com** into your email app. A quote request is free and requires no SAYOD 111 account. For an agency licensing inquiry, the [procurement page](https://sayod111.com/proposal) also offers a **Request Invoice / Wire** email link.
 
 | Workflow | Trigger | Data service | Output |
 |---|---|---|---|
@@ -50,7 +50,7 @@ For a Sheets workflow, choose the destination spreadsheet and tab before enablin
 
 The workflow files were read and their node references checked at commit [d28048d7657a](https://github.com/sayod111/sayod111-n8n-templates/tree/d28048d7657aebeedf0f3b238e05ff2a603a84a0). This inspection did not execute an Actor, query a paid feed or activate a schedule.
 
-## Quick-Start:Shopify Klaviyo & Ad Pixel Audit (`01_shopify_pixel_klaviyo_audit.json`)
+## Quick-Start: Shopify Klaviyo & Ad Pixel Audit (`01_shopify_pixel_klaviyo_audit.json`)
 
 **Workflow Nodes:** `When clicking Execute Workflow` -> `Run Sayod 111 (shopify-klaviyo-pixel-auditor)` -> `Append Flat Columns to Google Sheets` (plus standalone `Setup Instructions` note).
 
