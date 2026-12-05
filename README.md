@@ -5,6 +5,12 @@
 
 Choose a workflow by its input, trigger and output. The catalog contains 12 workflow files. 5 write to Google Sheets. The other workflows leave results in the n8n execution unless you connect a destination.
 
+## Storefront catalog prices
+
+For product IDs, variants, prices and source URLs, start with the [ten-product catalog task](https://apify.com/sayod111/shopify-catalog-pricing-scraper/examples/authorized-store-catalog-ten-products). Enter one authorized Shopify or WooCommerce storefront. Apify bills the customer's account. The saved task pins build 3.6.1, disables contact enrichment and sets a USD 0.025 maximum event charge per run.
+
+In an n8n HTTP Request node, POST to `https://api.apify.com/v2/actor-tasks/SEjMOMTzeq0xa1XCX/run-sync-get-dataset-items` with your own Apify bearer credential and a JSON body containing `storeUrls` for your authorized store. Keep retries off to avoid starting a second paid run. The response is a JSON array.
+
 ## Engineering services
 
 SAYOD 111 is the portfolio of an independent developer in Bahrain. Request installation or customization of a workflow in your own n8n environment, or ask for a fixed-scope engineering quote.
