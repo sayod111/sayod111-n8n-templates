@@ -5,6 +5,7 @@ on:
     paths:
       - '13_compare_authorized_catalog_snapshots.json'
       - 'tests/catalog-comparison.test.cjs'
+      - 'tests/*catalog-read-fixture.cjs'
       - '.github/workflows/catalog-comparison.yml'
 permissions:
   contents: read
@@ -45,3 +46,16 @@ jobs:
           assert.equal(runs['Read later dataset'], undefined);
           console.log('Imported workflow compared the sample offline: USD 20 to USD 18.');
           NODE
+      - name: Exercise both HTTP reads with an isolated fixture credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_dir="$RUNNER_TEMP/catalog-read-test"
+          mkdir -p "$fixture_dir"
+          node tests/prepare-catalog-read-fixture.cjs "$fixture_dir"
+          cp tests/serve-catalog-read-fixture.cjs "$fixture_dir/server.cjs"
+          image=docker.n8n.io/n8nio/n8n:2.50.7
+          args=(--rm --network none -v catalog-test:/home/node/.n8n -v "$fixture_dir:/fixtures:ro" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false)
+          docker run "${args[@]}" --entrypoint n8n "$image" import:credentials --input=/fixtures/fixture-credential.json
+          docker run "${args[@]}" --entrypoint n8n "$image" import:workflow --input=/fixtures/read-fixture.json
+          docker run "${args[@]}" --entrypoint node "$image" /fixtures/server.cjs
