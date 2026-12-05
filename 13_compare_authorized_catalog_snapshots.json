@@ -1,0 +1,349 @@
+{
+  "name": "Compare two authorized Shopify or WooCommerce catalog samples",
+  "nodes": [
+    {
+      "id": "00000047-0000-4000-8000-000000000001",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000002",
+      "name": "Choose datasets",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"store\": \"https://catalog.example\",\n  \"earlierDatasetId\": \"\",\n  \"laterDatasetId\": \"\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000003",
+      "name": "Validate selection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const {store,earlierDatasetId,laterDatasetId}=$input.first().json;\nif (!earlierDatasetId && !laterDatasetId && store==='https://catalog.example') return [{json:{fixture:true}}];\nif (![earlierDatasetId,laterDatasetId].every(id => typeof id === 'string' && /^[a-zA-Z0-9]{17}$/.test(id)) || earlierDatasetId===laterDatasetId) throw new Error('Enter two distinct 17-character Apify dataset IDs.');\nif(typeof store!=='string' || !/^https:\\/\\/[a-z0-9.-]+$/.test(store)) throw new Error('Enter the lowercase HTTPS origin of the authorized store.');\nreturn [{json:{fixture:false,store,earlierDatasetId,laterDatasetId}}];"
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000004",
+      "name": "Use sample data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "80786d02-4e26-47d8-8660-f2b07ab344be",
+              "leftValue": "={{ $json.fixture }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000005",
+      "name": "Load example exports",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        910,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"store\": \"https://catalog.example\",\n  \"sourceMode\": \"synthetic_fixture\",\n  \"before\": [\n    {\n      \"recordType\": \"product\",\n      \"platform\": \"shopify\",\n      \"domain\": \"catalog.example\",\n      \"storeUrl\": \"https://catalog.example\",\n      \"productUrl\": \"https://catalog.example/products/sample\",\n      \"productId\": \"101\",\n      \"currency\": \"USD\",\n      \"scrapedAt\": \"2026-01-01T08:00:00Z\",\n      \"variants\": [\n        {\n          \"variantId\": \"2001\",\n          \"price\": 20\n        }\n      ]\n    }\n  ],\n  \"after\": [\n    {\n      \"recordType\": \"product\",\n      \"platform\": \"shopify\",\n      \"domain\": \"catalog.example\",\n      \"storeUrl\": \"https://catalog.example\",\n      \"productUrl\": \"https://catalog.example/products/sample\",\n      \"productId\": \"101\",\n      \"currency\": \"USD\",\n      \"scrapedAt\": \"2026-01-02T08:00:00Z\",\n      \"variants\": [\n        {\n          \"variantId\": \"2001\",\n          \"price\": 18\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000006",
+      "name": "Read earlier dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $('Validate selection').first().json.earlierDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "11"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "fields",
+              "value": "recordType,domain,storeUrl,productUrl,platform,productId,variants,currency,price,scrapedAt"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "retryOnFail": false,
+      "executeOnce": true
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000007",
+      "name": "Read later dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $('Validate selection').first().json.laterDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "11"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "fields",
+              "value": "recordType,domain,storeUrl,productUrl,platform,productId,variants,currency,price,scrapedAt"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "retryOnFail": false,
+      "executeOnce": true
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000008",
+      "name": "Collect exports",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1330,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const config = $('Validate selection').first().json;\nconst before = $('Read earlier dataset').first().json.body;\nconst after = $input.first().json.body;\nreturn [{json:{store:config.store,sourceMode:'customer_datasets',earlierDatasetId:config.earlierDatasetId,laterDatasetId:config.laterDatasetId,before,after}}];"
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000009",
+      "name": "Compare observations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst store = input.store;\nconst source = {mode:input.sourceMode, earlierDatasetId:input.earlierDatasetId ?? null, laterDatasetId:input.laterDatasetId ?? null};\nconst idPattern = /^[1-9][0-9]*$/;\nconst knownCurrencies = new Set(['USD','EUR','GBP','CAD','AUD','NZD','JPY','CHF','SEK','NOK','DKK','PLN','INR','AED','SAR','BHD','KWD','QAR','OMR']);\nfunction origin(url) {\n  if (typeof url !== 'string') return null;\n  const match = /^https:\\/\\/([a-z0-9.-]+)(?:\\/[^\\\\\\s]*)?$/i.exec(url);\n  return match ? match[1].toLowerCase() : null;\n}\nif (!origin(store) || store !== 'https://' + origin(store)) throw new Error('Enter one lowercase HTTPS store origin with no path or trailing slash.');\nfunction observedAt(value) {\n  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T.+(?:Z|[+-]\\d\\d:\\d\\d)$/.test(value) || !Number.isFinite(Date.parse(value))) throw new Error('Each product needs its original scrapedAt timestamp with a timezone.');\n  return Date.parse(value);\n}\nfunction makeSnapshot(rows, label) {\n  if (!Array.isArray(rows) || rows.length > 10) throw new Error(label + ' must contain a JSON array with at most ten products.');\n  const entries = new Map();\n  const products = new Set();\n  const times = [];\n  function add(key, value) {\n    if (entries.has(key)) throw new Error(label + ' contains a duplicate identity: ' + key);\n    entries.set(key, value);\n  }\n  for (const row of rows) {\n    if (row?.recordType !== 'product' || !['shopify','woocommerce'].includes(row.platform) || origin(row.storeUrl) !== origin(store) || origin(row.productUrl) !== origin(store) || row.domain?.toLowerCase() !== origin(store)) throw new Error(label + ' contains a different storefront, unsupported platform, or non-product row.');\n    if (typeof row.productId !== 'string' || !idPattern.test(row.productId)) throw new Error(label + ' contains a missing or unsupported native product ID.');\n    const parent = row.platform + '/' + row.productId;\n    if (products.has(parent)) throw new Error(label + ' contains a duplicate product.');\n    products.add(parent);\n    times.push(observedAt(row.scrapedAt));\n    const base = {platform:row.platform, productId:row.productId, currency:row.currency ?? null, url:row.productUrl, observedAt:row.scrapedAt};\n    if (row.platform === 'woocommerce') {\n      add(parent, {...base, variantId:null, price:row.price ?? null});\n      continue;\n    }\n    if (!Array.isArray(row.variants) || row.variants.length === 0 || row.variants.length > 50) throw new Error(label + ' contains a Shopify product without variant identity.');\n    for (const variant of row.variants) {\n      if (typeof variant?.variantId !== 'string' || !idPattern.test(variant.variantId)) throw new Error(label + ' contains an unknown Shopify variant ID.');\n      add(parent + '/' + variant.variantId,{...base, variantId:variant.variantId, price:variant.price ?? null});\n    }\n  }\n  return {entries, times};\n}\nconst before = makeSnapshot(input.before, 'Earlier export');\nconst after = makeSnapshot(input.after, 'Later export');\nif (!before.times.length || !after.times.length) return [{json:{source,status:'empty_snapshot', store, earlierProducts:before.times.length, laterProducts:after.times.length, comparisons:[]}}];\nif (Math.max(...before.times) >= Math.min(...after.times)) throw new Error('Snapshots must be chronological and must not overlap.');\nconst platforms = new Set([...before.entries.values(), ...after.entries.values()].map(row => row.platform));\nif (platforms.size !== 1) throw new Error('A platform change requires manual identity reconciliation.');\nconst comparisons = [];\nfor (const key of new Set([...before.entries.keys(), ...after.entries.keys()])) {\n  const earlier = before.entries.get(key) ?? null;\n  const later = after.entries.get(key) ?? null;\n  let status;\n  if (!earlier) status = 'newly_observed';\n  else if (!later) status = 'not_observed_in_later_sample';\n  else if (!knownCurrencies.has(earlier.currency) || !knownCurrencies.has(later.currency)) status = 'unknown_or_unsupported_currency';\n  else if (earlier.currency !== later.currency) status = 'different_currency';\n  else if (![earlier.price,later.price].every(n => Number.isFinite(n) && n >= 0)) status = 'unknown_price';\n  else status = earlier.price === later.price ? 'same_price' : 'different_price';\n  comparisons.push({key,status,earlier,later});\n}\nreturn [{json:{source,store, status:'compared', earlierProducts:before.times.length, laterProducts:after.times.length, comparisons}}];"
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000010",
+      "name": "Getting started",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -180
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 265,
+        "content": "## Compare two catalog samples\nExecute with the default settings for a synthetic Shopify example. No account or network request is needed for the example.\n\nFor your own data, use two completed, authorized catalog task runs. In **Choose datasets**, enter the store origin and the two default dataset IDs in time order. Bind your Apify Authorization header credential to both read nodes. The workflow only reads saved results."
+      }
+    },
+    {
+      "id": "00000047-0000-4000-8000-000000000011",
+      "name": "Interpret results",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        -170
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 210,
+        "content": "## Read the comparison\nOpen **Compare observations**. Shopify prices are compared for the same variant ID. WooCommerce prices are product observations. Each side includes its timestamp, source URL, currency and price. A missing item in a ten-product sample has unknown status outside that sample."
+      }
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Choose datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose datasets": {
+      "main": [
+        [
+          {
+            "node": "Validate selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate selection": {
+      "main": [
+        [
+          {
+            "node": "Use sample data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use sample data?": {
+      "main": [
+        [
+          {
+            "node": "Load example exports",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read earlier dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load example exports": {
+      "main": [
+        [
+          {
+            "node": "Compare observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read earlier dataset": {
+      "main": [
+        [
+          {
+            "node": "Read later dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read later dataset": {
+      "main": [
+        [
+          {
+            "node": "Collect exports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect exports": {
+      "main": [
+        [
+          {
+            "node": "Compare observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

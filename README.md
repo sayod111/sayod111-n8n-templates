@@ -3,9 +3,19 @@
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/sayod111/sayod111-mcp-servers)
 [![mcptry](https://mcptry.com/badge/io.github.sayod111/sayod111-intelligence-mcp)](https://mcptry.com/servers/io.github.sayod111/sayod111-intelligence-mcp)
 
-Choose a workflow by its input, trigger and output. The catalog contains 12 workflow files. 5 write to Google Sheets. The other workflows leave results in the n8n execution unless you connect a destination.
+Choose a workflow by its input, trigger and output. The catalog contains 13 workflow files. Five write to Google Sheets. The other workflows leave results in the n8n execution unless you connect a destination.
 
 ## Storefront catalog prices
+
+[Download the n8n catalog comparison workflow](./13_compare_authorized_catalog_snapshots.json). Import the JSON into n8n and run it manually with the default settings. The first execution compares synthetic prices of USD 20 and USD 18 for the same Shopify variant. Its output identifies the data as synthetic. It needs no credentials.
+
+To compare two of your own observations, open two successful catalog task runs for the same authorized storefront in Apify Console. Copy each run's default dataset ID. If you need a new observation, review and approve one run in your own Apify account. Check its status before starting another. The workflow itself only reads completed datasets.
+
+1. In **Choose datasets**, enter the lowercase HTTPS store origin without a trailing slash and the two dataset IDs in chronological order.
+2. In both **Read dataset** HTTP nodes, select the same n8n Header Auth credential. Use header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN` in the credential store. Grant only the access needed to read those datasets. Keep the token out of the workflow JSON.
+3. Execute manually and open **Compare observations**. Each result gives the identifier, observation times, source URLs, currencies and both prices. Reusing the same datasets initiates no Actor run.
+
+Each export can contain up to ten product rows. Shopify uses native product and variant IDs. WooCommerce uses the observed product price. The comparison accepts numeric native IDs in the Actor's string format. Missing identity, duplicate keys, mixed storefronts and overlapping dates stop the comparison. Empty datasets return an explicit status. Missing prices, unsupported currencies and differing currencies produce separate outcomes. Row or variant absence describes only the two samples. The workflow does not estimate stock levels. For marketplace support include the run ID in the Actor's Issues tab. [Institutional quotation and invoice requests](https://sayod111.com/procurement).
 
 For product IDs, variants, prices and source URLs, start with the [ten-product catalog task](https://apify.com/sayod111/shopify-catalog-pricing-scraper/examples/authorized-store-catalog-ten-products). Enter one authorized Shopify or WooCommerce storefront. Apify bills the customer's account. The saved task pins build 3.6.1, disables contact enrichment and sets a USD 0.025 maximum event charge per run.
 

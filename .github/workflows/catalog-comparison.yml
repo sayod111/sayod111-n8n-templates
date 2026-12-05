@@ -1,0 +1,47 @@
+name: Check the catalog comparison workflow
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '13_compare_authorized_catalog_snapshots.json'
+      - 'tests/catalog-comparison.test.cjs'
+      - '.github/workflows/catalog-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check comparison and input handling
+        run: node --test tests/catalog-comparison.test.cjs
+      - name: Import and execute the default workflow offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=docker.n8n.io/n8nio/n8n:2.50.7
+          docker pull "$image"
+          jq '.id = "CatalogFixtureV47"' 13_compare_authorized_catalog_snapshots.json > "$RUNNER_TEMP/catalog-fixture.json"
+          docker volume create catalog-test > /dev/null
+          runner=(docker run --rm --network none --entrypoint n8n -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -v catalog-test:/home/node/.n8n -v "$RUNNER_TEMP/catalog-fixture.json:/fixture.json:ro" "$image")
+          "${runner[@]}" import:workflow --input=/fixture.json
+          "${runner[@]}" execute --id=CatalogFixtureV47 --rawOutput > "$RUNNER_TEMP/catalog-result.txt"
+          node - "$RUNNER_TEMP/catalog-result.txt" <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const lines = fs.readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
+          const start = lines.findIndex(line => line.trim() === '{');
+          const end = lines.findLastIndex(line => line.trim() === '}');
+          assert.ok(start >= 0 && end > start, 'Expected n8n execution JSON');
+          const execution = JSON.parse(lines.slice(start, end + 1).join('\n'));
+          const runs = execution.data.resultData.runData;
+          const result = runs['Compare observations'][0].data.main[0][0].json;
+          assert.equal(result.source.mode, 'synthetic_fixture');
+          assert.equal(result.comparisons[0].status, 'different_price');
+          assert.equal(result.comparisons[0].earlier.price, 20);
+          assert.equal(result.comparisons[0].later.price, 18);
+          assert.equal(runs['Read earlier dataset'], undefined);
+          assert.equal(runs['Read later dataset'], undefined);
+          console.log('Imported workflow compared the sample offline: USD 20 to USD 18.');
+          NODE
